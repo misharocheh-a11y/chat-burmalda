@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Chat Burmalda</title>
+<meta name="claude:search" content="Chat Burmalda — чат с ИИ-помощником по имени Бурмалда. Можно писать вопросы и получать ответы в тёмном неоновом интерфейсе, похожем на мессенджер. Характер у бота дерзкий и весёлый.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f1fb;--panel:#fff;--text:#1d1530;--muted:#6d6486;--accent:#7c3aed;--accent2:#ec4899;--me:#7c3aed;--meText:#fff;--bot:#ece7fa;--line:#ded6f3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0817;--panel:#160e26;--text:#f1ebff;--muted:#a093c4;--accent:#a78bfa;--accent2:#f472b6;--me:#7c3aed;--meText:#fff;--bot:#231838;--line:#2f2150;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d0817;--panel:#160e26;--text:#f1ebff;--muted:#a093c4;--accent:#a78bfa;--accent2:#f472b6;--me:#7c3aed;--meText:#fff;--bot:#231838;--line:#2f2150;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:760px;height:100%;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:22px;flex:none}
+h1{font-size:18px;margin:0;letter-spacing:.3px}
+.sub{font-size:12px;color:var(--muted)}
+.sub i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px}
+header button{margin-left:auto;background:none;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 10px;cursor:pointer}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:82%;padding:10px 14px;border-radius:18px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;font-size:15px}
+.me{align-self:flex-end;background:var(--me);color:var(--meText);border-bottom-right-radius:6px}
+.bot{align-self:flex-start;background:var(--bot);border-bottom-left-radius:6px}
+.hello{margin:auto;text-align:center;color:var(--muted);max-width:420px}
+.hello b{display:block;font-size:26px;margin:6px 0;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.chips button{background:var(--bot);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px}
+form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:14px;padding:11px 14px;font:inherit;font-size:15px;max-height:120px}
+textarea:focus{outline:2px solid var(--accent)}
+#go{border:0;border-radius:14px;padding:0 18px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+#go:disabled{opacity:.5;cursor:default}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div class="logo">🏴‍☠️</div>
+<div><h1>Chat Burmalda</h1><div class="sub"><i></i>онлайн, готов базарить</div></div>
+<button id="theme" title="Тема">🌗</button>
+</header>
+<div id="log">
+<div class="hello" id="hello"><div style="font-size:44px">🏴‍☠️</div><b>Chat Burmalda</b>Я Бурмалда — твой дерзкий ИИ-кореш. Спрашивай что угодно: отвечу по делу и с огоньком.
+<div class="chips"><button>Расскажи анекдот</button><button>Объясни, что такое блокчейн</button><button>Придумай название для кафе</button></div></div>
+</div>
+<form id="f"><textarea id="t" rows="1" placeholder="Напиши Бурмалде…"></textarea><button id="go" type="submit">Отправить</button></form>
+</div>
+<script>
+const log=document.getElementById('log'),t=document.getElementById('t'),go=document.getElementById('go');
+const _P="Ты — Бурмалда, ИИ-чат-бот сайта «Chat Burmalda». Характер: дерзкий, весёлый, с юмором и лёгким пиратским шармом, но всегда добрый и полезный. Отвечай на языке собеседника (по умолчанию по-русски), коротко и по делу, без грубостей и мата. Если не знаешь — честно скажи.";
+let hist=[],busy=false;
+function add(cls,txt){const d=document.createElement('div');d.className='m '+cls;d.textContent=txt;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+async function send(text){
+ if(busy||!text.trim())return;
+ const h=document.getElementById('hello');if(h)h.remove();
+ add('me',text);hist.push({role:'user',content:text});
+ const out=add('bot','…');busy=true;go.disabled=true;
+ try{
+  const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:hist.slice(-20)})});
+  if(r.status===429){out.textContent='Притормози, капитан, слишком много сообщений. Попробуй чуть позже.';hist.pop()}
+  else{const d=await r.json();out.textContent=d.text||'Что-то пошло не так.';hist.push({role:'assistant',content:out.textContent})}
+ }catch(e){out.textContent='Что-то пошло не так. Попробуй ещё раз.';hist.pop()}
+ busy=false;go.disabled=false;t.focus();
+}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const v=t.value;t.value='';t.style.height='auto';send(v)});
+t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('f').requestSubmit()}});
+t.addEventListener('input',()=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'});
+document.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>send(b.textContent)));
+document.getElementById('theme').addEventListener('click',()=>{const r=document.documentElement;const dark=getComputedStyle(r).colorScheme==='dark';r.setAttribute('data-theme',dark?'light':'dark')});
+</script>
+</body>
+</html>
