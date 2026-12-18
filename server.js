@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const KEY = process.env.GROQ_API_KEY;
 const PORT = process.env.PORT || 3000;
-const MODEL = process.env.MODEL || "llama-3.1-8b-instant";
+const MODEL = process.env.MODEL || "openai/gpt-oss-20b";
 const SYSTEM = "Ты — Бурмалда, ИИ-чат-бот сайта «Chat Burmalda». Характер: дерзкий, весёлый, с юмором и лёгким пиратским шармом, но всегда добрый и полезный. Отвечай на языке собеседника (по умолчанию по-русски), коротко и по делу, без грубостей и мата. Если не знаешь — честно скажи.";
 
 // простой лимит: 20 запросов в минуту с одного IP
@@ -33,7 +33,7 @@ http.createServer(async (req, res) => {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { "content-type": "application/json", "authorization": "Bearer " + KEY },
-        body: JSON.stringify({ model: MODEL, max_tokens: 1000, messages: [{ role: "system", content: SYSTEM }, ...clean] })
+        body: JSON.stringify({ model: MODEL, max_tokens: 2000, messages: [{ role: "system", content: SYSTEM }, ...clean] })
       });
       const data = await r.json();
       if (!KEY) { res.writeHead(500, { "content-type": "application/json" }); return res.end(JSON.stringify({ text: "Ошибка: на сервере нет переменной GROQ_API_KEY." })); }
