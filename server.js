@@ -36,6 +36,12 @@ http.createServer(async (req, res) => {
         body: JSON.stringify({ model: MODEL, max_tokens: 1000, messages: [{ role: "system", content: SYSTEM }, ...clean] })
       });
       const data = await r.json();
+      if (!KEY) { res.writeHead(500, { "content-type": "application/json" }); return res.end(JSON.stringify({ text: "Ошибка: на сервере нет переменной GROQ_API_KEY." })); }
+      if (!r.ok) {
+        console.error("Groq error", r.status, JSON.stringify(data));
+        res.writeHead(502, { "content-type": "application/json" });
+        return res.end(JSON.stringify({ text: "Ошибка Groq (" + r.status + "): " + (data.error?.message || "неизвестная") }));
+      }
       const text = data.choices?.[0]?.message?.content || "";
       res.writeHead(r.ok ? 200 : 502, { "content-type": "application/json" });
       res.end(JSON.stringify({ text: text || "Бурмалда задумался. Попробуй ещё раз." }));
